@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Playlist</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 24px; }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    h1 { margin: 0 0 14px; font-size: 22px; }
+    label { display: block; font-size: 14px; margin: 14px 0 6px; }
+    input { width: 100%; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #8886; }
+    button { margin-top: 12px; padding: 12px 14px; font-size: 16px; border-radius: 10px; border: 0; background: #3b82f6; color: white; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { margin-top: 10px; font-size: 14px; }
+    .err { color: #ef4444; }
+    .ok { color: #22c55e; }
+    .small { margin-top: 16px; font-size: 12px; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Add a song</h1>
+
+    <form id="form">
+      <label for="name">enter the song name</label>
+      <input id="name" name="name" autocomplete="off" placeholder="e.g., Blinding Lights" />
+      <button id="btn" type="submit">Submit</button>
+      <div id="msg" class="msg"></div>
+      <div class="small">(Hosted on GitHub Pages. Submissions go into a Google Sheet.)</div>
+    </form>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    const API = (window.PLAYLIST_API_URL || '').trim();
+
+    const form = document.getElementById('form');
+    const input = document.getElementById('name');
+    const btn = document.getElementById('btn');
+    const msg = document.getElementById('msg');
+
+    function setMsg(text, kind) {
+      msg.textContent = text;
+      msg.className = `msg ${kind || ''}`;
+    }
+
+    if (!API) {
+      setMsg('Admin: set PLAYLIST_API_URL in docs/config.js first.', 'err');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg('', '');
+
+      const name = input.value.trim();
+      if (!name) {
+        setMsg('Please enter a song name.', 'err');
+        return;
+      }
+      if (!API) return;
+
+      btn.disabled = true;
+      try {
+        const res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'add', name })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        input.value = '';
+        setMsg('Added.', 'ok');
+      } catch (err) {
+        setMsg(err.message || String(err), 'err');
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    });
+
+    input.focus();
+  </script>
+</body>
+</html>

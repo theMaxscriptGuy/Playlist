@@ -1,32 +1,24 @@
-# Playlist
+# Playlist (GitHub Pages + Google Sheets)
 
-A tiny web app where anyone can submit a song name, and you (admin) can view the list.
+This repo contains a **static** site (GitHub Pages) where anyone can submit a song name, backed by a **Google Sheet** via **Google Apps Script**.
 
-## Run locally
+## Deploy (GitHub Pages)
 
-```bash
-npm install
-npm start
-```
+1) In GitHub repo settings → **Pages**
+2) Source: `main` branch
+3) Folder: `/docs`
 
-Open:
-- Submit page: http://localhost:3000/
-- Admin list: http://localhost:3000/admin
+Your site will be:
+- `https://<username>.github.io/<repo>/`
+- Admin page: `https://<username>.github.io/<repo>/admin.html`
 
-## Optional: protect the admin page
+## Backend (Google Sheets via Apps Script)
 
-Set an admin token:
+- Open `apps-script/README.md` and follow it.
+- After you deploy the Apps Script Web App, paste its URL into:
+  - `docs/config.js` → `window.PLAYLIST_API_URL = "..."`
 
-```bash
-export ADMIN_TOKEN="your-secret-token"
-npm start
-```
+## Local dev (optional)
 
-Then open:
-- `http://localhost:3000/admin?token=your-secret-token`
-
-(Or send header `x-admin-token: your-secret-token`.)
-
-## Persistence
-
-Data is stored in `data.sqlite` (SQLite). Set `DB_PATH` to move it.
+You can just open `docs/index.html` in a browser, but fetch calls may be blocked if your Apps Script CORS isn't permissive.
+The intended use is via GitHub Pages.

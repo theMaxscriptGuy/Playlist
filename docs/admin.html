@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Playlist Admin</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 24px; }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    h1 { margin: 0 0 10px; font-size: 22px; }
+    .note { font-size: 13px; opacity: 0.8; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input { padding: 10px 12px; font-size: 14px; border-radius: 10px; border: 1px solid #8886; }
+    button { padding: 10px 12px; font-size: 14px; border-radius: 10px; border: 0; background: #10b981; color: white; cursor: pointer; }
+    ul { margin: 14px 0 0; padding-left: 18px; }
+    li { margin: 8px 0; }
+    .time { opacity: 0.7; font-size: 12px; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Submitted songs</h1>
+    <div class="note">
+      This page reads from Google Sheets via your Apps Script endpoint.
+      If you set an admin token in Apps Script, enter it here.
+    </div>
+
+    <div class="row">
+      <input id="token" placeholder="admin token (optional)" size="30" />
+      <button id="refresh">Refresh</button>
+    </div>
+
+    <ul id="list"></ul>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    const API = (window.PLAYLIST_API_URL || '').trim();
+
+    const tokenInput = document.getElementById('token');
+    const refreshBtn = document.getElementById('refresh');
+    const listEl = document.getElementById('list');
+
+    function fmtTime(ms) {
+      try { return new Date(ms).toLocaleString(); } catch { return ''; }
+    }
+
+    function showError(text) {
+      listEl.innerHTML = '';
+      const li = document.createElement('li');
+      li.textContent = text;
+      listEl.appendChild(li);
+    }
+
+    async function load() {
+      if (!API) {
+        showError('Admin: set PLAYLIST_API_URL in docs/config.js first.');
+        return;
+      }
+
+      listEl.innerHTML = '';
+      const token = tokenInput.value.trim();
+
+      const url = new URL(API);
+      url.searchParams.set('action', 'list');
+      if (token) url.searchParams.set('token', token);
+
+      const res = await fetch(url.toString(), { method: 'GET' });
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Bad response');
+
+      for (const s of data.songs) {
+        const li = document.createElement('li');
+        li.textContent = s.name;
+
+        const time = document.createElement('span');
+        time.className = 'time';
+        time.textContent = `(${fmtTime(s.created_at)})`;
+        li.appendChild(time);
+
+        listEl.appendChild(li);
+      }
+
+      if (!data.songs.length) {
+        const li = document.createElement('li');
+        li.textContent = 'No submissions yet.';
+        listEl.appendChild(li);
+      }
+    }
+
+    refreshBtn.addEventListener('click', async () => {
+      refreshBtn.disabled = true;
+      try { await load(); }
+      catch (e) { showError(e.message || String(e)); }
+      finally { refreshBtn.disabled = false; }
+    });
+
+    load().catch(() => {});
+  </script>
+</body>
+</html>
