@@ -1,0 +1,18 @@
+{
+  "name": "playlist",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiny web app where anyone can submit a song name; admin can view the list.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
